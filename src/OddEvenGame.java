@@ -1,4 +1,3 @@
-
 import java.util.Random;
 import java.util.Scanner;
 
@@ -10,20 +9,16 @@ public class OddEvenGame {
 
         while (!pick.equals("odd") && !pick.equals("even")) {
             System.out.print("Choose Odd or Even: ");
-            pick = input.nextLine().trim().toLowerCase();
-
-            if (!pick.equals("odd") && !pick.equals("even")) {
-                System.out.println("Invalid choice. Please choose Odd or Even.");
-            }
+            pick = input.nextLine().toLowerCase();
         }
 
-        int number = random.nextInt(100) + 1;
+        int number = random.nextInt(100);
 
         String result = (number % 2 == 0) ? "even" : "odd";
 
         System.out.println("Random number: " + number
-                + " (" + result.toUpperCase() + ")");
+                + " (" + result + ")");
 
-        return pick.equals(result);
+        return pick == result;
     }
 }
