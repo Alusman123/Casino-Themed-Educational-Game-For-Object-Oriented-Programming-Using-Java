@@ -9,16 +9,20 @@ public class OddEvenGame {
 
         while (!pick.equals("odd") && !pick.equals("even")) {
             System.out.print("Choose Odd or Even: ");
-            pick = input.nextLine().toLowerCase();
+            pick = input.nextLine().trim().toLowerCase();
+
+            if (!pick.equals("odd") && !pick.equals("even")) {
+                System.out.println("Invalid choice. Please choose Odd or Even.");
+            }
         }
 
-        int number = random.nextInt(100);
+        int number = random.nextInt(100) + 1;
 
         String result = (number % 2 == 0) ? "even" : "odd";
 
         System.out.println("Random number: " + number
-                + " (" + result + ")");
+                + " (" + result.toUpperCase() + ")");
 
-        return pick == result;
+        return pick.equals(result);
     }
 }
