@@ -1,100 +1,34 @@
-import java.awt.*;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Random;
 import javax.swing.*;
+import java.awt.*;
+import java.util.List;
+import java.util.function.Supplier;
 
-// ====================================================================
-//  INTERFACE: every betting game must follow this contract
-// ====================================================================
-interface BettingGame {
-    String getName();                 // title shown on the screen
-    String getPrompt();               // e.g. "Choose Odd or Even"
-    String[] getChoices();            // the buttons the player can pick from
-    Round play(String choice);        // generate result + compare with choice
-
-    // Optional: colors for the choice buttons (used by the Color Game)
-    default Color[] getChoiceColors() {
-        return null;
-    }
-}
-
-// Result of one round
-record Round(boolean playerWins, String description) { }
-
-// ====================================================================
-//  GAME 1: ODD AND EVEN
-// ====================================================================
-class OddEvenGame implements BettingGame {
-    private final Random rng = new Random();
-
-    @Override public String getName()      { return "ODD AND EVEN GAME"; }
-    @Override public String getPrompt()    { return "Choose Odd or Even"; }
-    @Override public String[] getChoices() { return new String[]{"Odd", "Even"}; }
-
-    @Override
-    public Round play(String choice) {
-        int number = rng.nextInt(100) + 1;                 // 1 - 100
-        String result = (number % 2 == 0) ? "Even" : "Odd";
-        return new Round(choice.equals(result),
-                "Random number: " + number + " (" + result + ")");
-    }
-}
-
-// ====================================================================
-//  GAME 2: COLOR GUESSING
-// ====================================================================
-class ColorGame implements BettingGame {
-    private static final String[] NAMES = {"Red", "Green", "Blue", "Yellow", "Pink", "White"};
-    private static final Color[] COLORS = {
-            new Color(200, 40, 40), new Color(40, 160, 70), new Color(40, 90, 200),
-            new Color(240, 200, 30), new Color(240, 120, 170), new Color(240, 240, 240)
-    };
-    private final Random rng = new Random();
-
-    @Override public String getName()      { return "COLOR GUESSING GAME"; }
-    @Override public String getPrompt()    { return "Choose ONE Color"; }
-    @Override public String[] getChoices() { return NAMES; }
-    @Override public Color[] getChoiceColors() { return COLORS; }
-
-    @Override
-    public Round play(String choice) {
-        List<String> drawn = new ArrayList<>();
-        for (int i = 0; i < 3; i++) {                       // Generate 3 random colors
-            drawn.add(NAMES[rng.nextInt(NAMES.length)]);
-        }
-        return new Round(drawn.contains(choice),            // wins if your color appears
-                "The 3 colors are: " + String.join(" | ", drawn));
-    }
-}
-
-// ====================================================================
-//  GAME 3: COIN TOSS
-// ====================================================================
-class CoinTossGame implements BettingGame {
-    private final Random rng = new Random();
-
-    @Override public String getName()      { return "COIN TOSS GAME"; }
-    @Override public String getPrompt()    { return "Choose Heads or Tails"; }
-    @Override public String[] getChoices() { return new String[]{"Heads", "Tails"}; }
-
-    @Override
-    public Round play(String choice) {
-        String result = rng.nextBoolean() ? "Heads" : "Tails";
-        return new Round(choice.equals(result), "The coin landed on: " + result);
-    }
-}
-
-// ====================================================================
-//  MAIN WINDOW
-// ====================================================================
+/**
+ * Casino-themed betting platform (main window).
+ * Player and System both start with PHP 1000. Win a bet to take money from
+ * the system; if the system reaches 0, the player wins the whole game.
+ *
+ * You normally do NOT need to edit this file except for the GAMES list below.
+ */
 public class App extends JFrame {
+
+    // ================================================================
+    //  GAME REGISTRY  <-- ADD YOUR NEW GAME HERE (one line per game)
+    //
+    //  Example once the other games exist:
+    //     List.of(OddEvenGame::new, ColorGame::new, CoinTossGame::new);
+    // ================================================================
+    private static final List<Supplier<BettingGame>> GAMES = List.of(
+            OddEvenGame::new
+            // , ColorGame::new       // TODO: Color Guessing Game
+            // , CoinTossGame::new    // TODO: Coin Toss Game
+    );
 
     static final String PESO = "₱";
     static final int STARTING_BALANCE = 1000;
 
-    static final Color FELT  = new Color(14, 84, 52);
-    static final Color GOLD  = new Color(255, 215, 90);
+    static final Color FELT = new Color(14, 84, 52);
+    static final Color GOLD = new Color(255, 215, 90);
 
     // Balances
     private int playerBalance = STARTING_BALANCE;
@@ -111,7 +45,7 @@ public class App extends JFrame {
     private final JLabel gameSystemLbl = balanceLabel();
 
     // Game screen widgets
-    private final JLabel titleLbl  = new JLabel("", SwingConstants.CENTER);
+    private final JLabel titleLbl = new JLabel("", SwingConstants.CENTER);
     private final JLabel promptLbl = new JLabel("", SwingConstants.CENTER);
     private final JLabel resultLbl = new JLabel(" ", SwingConstants.CENTER);
     private final JPanel choicePanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 8));
@@ -155,13 +89,16 @@ public class App extends JFrame {
         top.add(title, BorderLayout.NORTH);
         top.add(balances, BorderLayout.CENTER);
 
-        JPanel menu = new JPanel(new GridLayout(4, 1, 0, 14));
+        // One button per registered game, plus Exit
+        JPanel menu = new JPanel(new GridLayout(GAMES.size() + 1, 1, 0, 14));
         menu.setOpaque(false);
         menu.setBorder(BorderFactory.createEmptyBorder(20, 40, 20, 40));
-        menu.add(menuButton("1.  Odd and Even Game",   e -> showGame(new OddEvenGame())));
-        menu.add(menuButton("2.  Color Guessing Game", e -> showGame(new ColorGame())));
-        menu.add(menuButton("3.  Coin Toss Game",      e -> showGame(new CoinTossGame())));
-        menu.add(menuButton("4.  Exit System",         e -> exitSystem()));
+        for (int i = 0; i < GAMES.size(); i++) {
+            Supplier<BettingGame> maker = GAMES.get(i);
+            String label = (i + 1) + ".  " + maker.get().getName();
+            menu.add(menuButton(label, e -> showGame(maker.get())));
+        }
+        menu.add(menuButton((GAMES.size() + 1) + ".  Exit System", e -> exitSystem()));
 
         p.add(top, BorderLayout.NORTH);
         p.add(menu, BorderLayout.CENTER);
@@ -372,6 +309,7 @@ public class App extends JFrame {
         }
     }
 
+    // ---------------------------------------------------------- HELPERS
     private void refreshBalances() {
         String player = "Player Balance:  " + PESO + playerBalance;
         String system = "System Balance:  " + PESO + systemBalance;
